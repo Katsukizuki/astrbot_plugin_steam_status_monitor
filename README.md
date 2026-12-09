@@ -269,7 +269,6 @@ python -B scripts/build_candidate.py verify --tested-manifest "<验收目录>/te
   - **配置保密**：`/steam config` 只显示公开摘要；WebUI 的密钥与一般设置分开处理，保存失败不会报告成功。
   - **主题与上下线**：旧配置缺少主题字段时默认 `glass`。用 `/steam style classic` 恢复经典卡片；经典 Steam 好友列表和 V3 卡片由 `enable_steam_style` 选择，切回 `glass` 后恢复保存的上下线图片偏好。`classic` 不是配置保密或推送故障的回退方案。
   - **兼容边界**：AstrBot 4.29.4／4.30.3 的 QQ 官方适配器（WebSocket 和 Webhook）在主动发送时会截断含下划线的群 OpenID。为避免误投，插件不向这类目标主动推送，包括成就和日榜。普通通知重试不跨重启，平台超时也不承诺恰好一次送达。
-  - **候选清单**：不随包再分发授权未核验的 HarmonyOS Sans SC 字体；只从当前源码快照按白名单构建，与旧 ZIP 分开核验，不混用。
 
 - [V4.14.0（2026/12/07）](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor/releases/tag/v4.14.0)
   - **纯文本通知（PR #70）**：关闭图片时，成就播报列出成就名，批量入库按页列出游戏名并提示超限省略的数量。
