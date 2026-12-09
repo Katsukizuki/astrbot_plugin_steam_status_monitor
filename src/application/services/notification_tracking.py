@@ -61,6 +61,7 @@ class _Policy:
     text: bool
     image: bool
     style: str
+    send_image: bool  # 全局图片开关，不受单条通知的渲染条件影响
 
 
 class _RenderTasks:
@@ -297,14 +298,15 @@ class NotificationTrackingMixin:
         blocked = group_transport_block_reason(adapter, item["_target_key"][1])
         if blocked:
             return None, blocked
+        send_image = config_bool(config, "notify_send_image")
         if kind in _PRESENCE:
             text, image = presence_channels(config)
         else:
             text = config_bool(config, "notify_send_text")
-            image = config_bool(config, "notify_send_image") and not self._is_intentionally_unrendered(item)
+            image = send_image and not self._is_intentionally_unrendered(item)
         if not text and not image:
             return None, "no_channel"
-        return _Policy(session, text, image, resolve_render_style(config)), None
+        return _Policy(session, text, image, resolve_render_style(config), send_image), None
 
     @staticmethod
     def _invalid_image(item):
@@ -325,7 +327,7 @@ class NotificationTrackingMixin:
         return None
 
     @staticmethod
-    def _notification_text(item):
+    def _notification_text(item, *, send_image):
         name = item.get("name") or str(item.get("sid") or "")
         game = item.get("game") or "未知游戏"
         kind = item.get("type")
@@ -342,10 +344,20 @@ class NotificationTrackingMixin:
         if kind == "owned":
             return f"📚【{name}】新入库 {game}（当前共 {item.get('owned_count') or 0} 款）\n"
         if kind == "owned_batch":
-            count = item.get("added_count") or len(item.get("items") or [])
+            items = item.get("items") or []
+            count = item.get("added_count") or len(items)
+            page = item.get("page") or 1
+            pages = item.get("pages") or 1
             line = f"📚【{name}】新入库 {count} 款（当前共 {item.get('owned_count') or 0} 款）\n"
-            if (item.get("page") or 1) == 1:
-                line += f"第 1/{item.get('pages') or 1} 页\n"
+            if page == 1 or not send_image:
+                line += f"第 {page}/{pages} 页\n"
+            if not send_image:
+                for entry in items:
+                    game_name = entry.get("name") or f"AppID {entry['appid']}"
+                    line += f"• {game_name}\n"
+                shown = item.get("shown_count") or 0
+                if page == 1 and 0 < shown < count:
+                    line += f"另有 {count - shown} 款未列出（达到播报页数上限）\n"
             return line
         return None
 
@@ -374,7 +386,7 @@ class NotificationTrackingMixin:
                 plan[key] = (None, "merged_online")
                 continue
             components = []
-            if policy.text and (line := self._notification_text(item)):
+            if policy.text and (line := self._notification_text(item, send_image=policy.send_image)):
                 components.append(Plain(line))
             image_reason = None
             if policy.image:

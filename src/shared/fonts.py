@@ -171,14 +171,27 @@ def load_truetype(name: str, size: int, fallbacks: tuple[str, ...] | list[str] =
             except (OSError, ValueError):
                 continue
     if font is None:
-        try:
-            font = ImageFont.load_default(size=size)
-        except TypeError:  # Pillow 9.x load_default did not accept a size.
-            font = ImageFont.load_default()
+        font = load_default_font(size)
     cache[key] = font
     if len(cache) > _MAX_FONT_OBJECTS:
         cache.popitem(last=False)
     return font
+
+
+def load_default_font(size: int):
+    """Load Pillow's default font at the requested size when supported."""
+    try:
+        return ImageFont.load_default(size)
+    except TypeError:  # Pillow 9.x load_default did not accept a size.
+        return ImageFont.load_default()
+
+
+def font_px(font, default: int) -> int:
+    """Keep layout coordinates integer even when a fallback font has no usable size."""
+    try:
+        return int(font.size)
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return int(default)
 
 
 def replace_missing_glyphs(text: str, font) -> str:

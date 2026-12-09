@@ -1,5 +1,8 @@
 # Steam 状态监控插件V3 ![MIT](https://img.shields.io/badge/LICENSE-MIT-blue?style=flat-square) ![Python](https://img.shields.io/badge/Python-3.12-blue?style=flat-square) ![AstrBot](https://img.shields.io/badge/AstrBot-%3E%3D4.24.2-purple?style=flat-square) [![Stars](https://img.shields.io/github/stars/Maoer233/astrbot_plugin_steam_status_monitor?style=flat-square)](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor) [![Last Commit](https://img.shields.io/github/last-commit/Maoer233/astrbot_plugin_steam_status_monitor?style=flat-square)](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor/pulls)
 
+> 💬 **交流群：881855879**  
+> 反馈功能建议、报告问题、闲聊都欢迎喵~
+
 ## 访问统计
 ![访问统计](https://count.getloli.com/get/@astrbot_ssm?theme=rule34)
 
@@ -114,7 +117,7 @@
 - Steam 查询出现 `ConnectTimeout` / `ReadTimeout` 时，结束卡仍会按时发出，不会等到下次开局才补发。网络不稳定时建议开启代理。
 - 监控人数较多时，建议适当调高 `max_group_size` 并保持智能轮询，以兼顾时效与 Steam 限流。
 - Steam 摘要同一时刻只有一个 `gameid`，插件不能识别「同时玩多款游戏」，A→B 会视为切换并立即结算 A。
-- `4.13.2` 候选不包含字体二进制：HarmonyOS Sans SC 文件对应版本的再分发授权未核验。运行时沿用 `assets/fonts/manifest.json` 的下载和校验机制；也可使用有权在本地使用的已安装字体。字体尚未就绪时，图片可能缺字。可用 `/steam fonts` 查看状态，`/steam fonts download` 下载，`/steam fonts clean` 仅清理插件数据目录中受管的字体，不删除程序素材或系统字体。
+- `4.15.0` 候选不包含字体二进制：HarmonyOS Sans SC 文件对应版本的再分发授权未核验。运行时沿用 `assets/fonts/manifest.json` 的下载和校验机制；也可使用有权在本地使用的已安装字体。字体尚未就绪时，图片可能缺字。可用 `/steam fonts` 查看状态，`/steam fonts download` 下载，`/steam fonts clean` 仅清理插件数据目录中受管的字体，不删除程序素材或系统字体。
 
 ## 演示截图
 ![开始游戏示例](https://raw.githubusercontent.com/Maoer233/astrbot_plugin_steam_status_monitor/main/assets/images/str.png)
@@ -233,7 +236,7 @@ AstrBot 只扫描 `Star` 子类上的命令装饰器，注册桩必须留在插�
 - AstrBot >= 4.24.2
 - 运行依赖见 `requirements.txt`；Pillow >= 9.5, < 14，与 AstrBot 4.29+ 内置的 Pillow 13 兼容
 
-问题反馈请使用[项目 Issues](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor/issues)。提交前请删除密钥、代理认证信息、群号与玩家数据。
+问题反馈请使用[项目 Issues](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor/issues)，依赖问题也可在交流群反馈。提交前请删除密钥、代理认证信息、群号与玩家数据。
 
 ### 本地候选验收（开发者）
 
@@ -262,10 +265,15 @@ python -B scripts/build_candidate.py verify --tested-manifest "<验收目录>/te
 > 如果本项目对您的生活 / 工作产生了帮助，或者您关注本项目的未来发展，请给项目 Star，这是我维护这个开源项目的动力 ❤️。
 
 ## 更新记录
-- V4.13.2（本地候选，未对外发布）
+- V4.15.0（本地候选，未对外发布）
   - **配置保密**：`/steam config` 只显示公开摘要；WebUI 的密钥与一般设置分开处理，保存失败不会报告成功。
   - **主题与上下线**：旧配置缺少主题字段时默认 `glass`。用 `/steam style classic` 恢复经典卡片；经典 Steam 好友列表和 V3 卡片由 `enable_steam_style` 选择，切回 `glass` 后恢复保存的上下线图片偏好。`classic` 不是配置保密或推送故障的回退方案。
   - **兼容边界**：AstrBot 4.29.4／4.30.3 的 QQ 官方适配器（WebSocket 和 Webhook）在主动发送时会截断含下划线的群 OpenID。为避免误投，插件不向这类目标主动推送，包括成就和日榜。普通通知重试不跨重启，平台超时也不承诺恰好一次送达。
+  - **候选清单**：不随包再分发授权未核验的 HarmonyOS Sans SC 字体；只从当前源码快照按白名单构建，与旧 ZIP 分开核验，不混用。
+
+- [V4.14.0（2026/12/07）](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor/releases/tag/v4.14.0)
+  - **纯文本通知（PR #70）**：关闭图片时，成就播报列出成就名，批量入库按页列出游戏名并提示超限省略的数量。
+  - **字体回退（Issue #71）**：缺少字体时按请求字号加载默认字体，统一以整数计算布局，避免新版 Pillow 渲染出错。
 
 - V4.13.1（2026/10/29）
   - **修复 AI 游戏库工具报错**：`steam_owned_games` 在 QQ 官方机器人会话中把事件对象当成插件实例，触发 `AttributeError: 'QQOfficialMessageEvent' object has no attribute 'owned_games'`。LLM 工具注册桩已移到入口 `main.py`，确保 AstrBot 按入口模块路径把处理器绑定到插件实例；同时兼容官方机器人链路额外传入的 `event` 关键字参数，不影响自定义协议。
