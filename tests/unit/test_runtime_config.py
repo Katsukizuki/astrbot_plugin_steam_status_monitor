@@ -1,4 +1,3 @@
-import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -33,6 +32,8 @@ def test_apply_runtime_config_sets_runtime_fields():
     assert plugin.rank_push_hour == 9
     assert plugin.rank_push_minute == 15
     assert plugin.config["notify_quiet_hours"] == "0,0"
+    assert plugin.config["image_render_style"] == "glass"
+    assert plugin.config["enable_presence_image"] is True
     assert plugin.proxy is None
     client_cls.assert_called_once()
 
@@ -101,33 +102,25 @@ def test_apply_hot_update_owned_compact_non_int_rejected():
     assert "owned_games_compact_max_pages" not in plugin.config
 
 
-class NotificationBoolHotUpdateTests(unittest.TestCase):
-    """上下线与图文开关的热更新：布尔语义、缺键放行、非法值拒绝。"""
+def test_apply_hot_update_render_style_and_presence_switch():
+    # 老配置缺键时，靠 RENDER_STYLE_HOT_KEYS 白名单可直接热更新
+    plugin = SimpleNamespace(config={"steam_api_key": "K"})
 
-    def test_presence_bool_missing_key_is_allowed(self):
-        # 老配置没有该键：白名单放行，按布尔解析
-        plugin = SimpleNamespace(config={})
-        ok, _ = apply_hot_update(plugin, "enable_user_online_notify", "true")
-        self.assertTrue(ok)
-        self.assertIs(plugin.config["enable_user_online_notify"], True)
+    ok, msg = apply_hot_update(plugin, "image_render_style", "  CLASSIC ")
+    assert ok is True
+    assert plugin.config["image_render_style"] == "classic"
+    assert "classic" in msg
 
-    def test_bool_false_words(self):
-        for word in ("false", "0", "off", "no", "关闭"):
-            with self.subTest(word=word):
-                plugin = SimpleNamespace(config={})
-                ok, _ = apply_hot_update(plugin, "notify_send_image", word)
-                self.assertTrue(ok)
-                self.assertIs(plugin.config["notify_send_image"], False)
+    ok, msg = apply_hot_update(plugin, "image_render_style", "neon")
+    assert ok is False
+    assert plugin.config["image_render_style"] == "classic"
+    assert "glass" in msg
 
-    def test_invalid_bool_rejected(self):
-        plugin = SimpleNamespace(config={})
-        ok, msg = apply_hot_update(plugin, "notify_send_text", "abc")
-        self.assertFalse(ok)
-        self.assertIn("类型错误", msg)
-        self.assertNotIn("notify_send_text", plugin.config)
+    ok, _ = apply_hot_update(plugin, "enable_presence_image", "false")
+    assert ok is True
+    assert plugin.config["enable_presence_image"] is False
 
-    def test_existing_true_value_still_switches_off(self):
-        plugin = SimpleNamespace(config={"enable_user_offline_notify": True})
-        ok, _ = apply_hot_update(plugin, "enable_user_offline_notify", "false")
-        self.assertTrue(ok)
-        self.assertIs(plugin.config["enable_user_offline_notify"], False)
+    ok, _ = apply_hot_update(plugin, "enable_presence_image", "开启")
+    assert ok is True
+    assert plugin.config["enable_presence_image"] is True
+

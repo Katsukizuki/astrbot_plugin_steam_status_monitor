@@ -1,5 +1,4 @@
 import asyncio
-import tempfile
 import time
 
 from astrbot.api.event import MessageChain
@@ -7,12 +6,15 @@ from astrbot.api.message_components import Image, Plain
 
 from ...shared.fonts import resolve_font_path
 from ...shared.logging import logger
-from ...shared.utils.notify_session import is_sendable_group_session
+from ...shared.utils.notify_session import (
+    group_notification_target, group_transport_block_reason, notification_adapter,
+)
 from ...shared.utils.quiet_hours import in_quiet_hours
 from ...infrastructure.persistence.achievement_blacklist_store import (
     REASON_FETCH_FAILED,
     SOURCE_AUTO,
 )
+from ...presentation.renderers.glass_theme import resolve_plugin_style
 
 
 class AchievementTrackingMixin:
@@ -120,16 +122,25 @@ class AchievementTrackingMixin:
             for detail in details.values():
                 detail["game_name"] = game_name
 
-        notify_sessions = []
-        notify_session = getattr(self, "notify_sessions", {}).get(group_id)
-        if notify_session:
-            notify_sessions.append(notify_session)
-        for push_gid in (getattr(self, "push_groups", {}) or {}).get(steamid, []):
-            push_session = getattr(self, "notify_sessions", {}).get(push_gid)
-            if push_session and push_session not in notify_sessions:
-                notify_sessions.append(push_session)
-        notify_sessions = [session for session in notify_sessions if is_sendable_group_session(session)]
+        notify_sessions = {}
+        routes = getattr(self, "notify_sessions", {})
+        push_groups = (getattr(self, "push_groups", {}) or {}).get(steamid, [])
+        blocked = False
+        for gid in (group_id, *push_groups):
+            session = routes.get(gid)
+            adapter = notification_adapter(getattr(self, "context", None), session)
+            target = group_notification_target(session, adapter=adapter, group_id=gid)
+            if target is None:
+                continue
+            if group_transport_block_reason(adapter, target[1]):
+                blocked = True
+                continue
+            notify_sessions.setdefault(target, session)
+        if blocked:
+            logger.warning("跳过不受当前 SDK 支持的 QQ 官方群成就通知（群 OpenID 含下划线）")
         if not notify_sessions:
+            if blocked:
+                return True  # 已知不安全的目标按策略消费，不重复尝试。
             logger.warning("成就通知无有效会话，已跳过 (group_id=%s, steamid=%s)", group_id, steamid)
             return False
 
@@ -137,7 +148,6 @@ class AchievementTrackingMixin:
         if self.config.get("notify_send_text", True):
             msg_parts.append(Plain(f"🏆【{player_name}】在 {game_name} 解锁成就："))
 
-        tmp_path = None
         if self.config.get("notify_send_image", True) and details:
             unlocked_set = await self.achievement_monitor.get_player_achievements(
                 self.API_KEY, group_id, steamid, gameid, game_name=game_name
@@ -150,11 +160,11 @@ class AchievementTrackingMixin:
                     steamid=steamid, appid=gameid, unlocked_set=unlocked_set or set(),
                     font_path=resolve_font_path("NotoSansHans-Regular.otf"),
                     group_id=group_id,
+                    style=resolve_plugin_style(getattr(self, "config", None)),
+                    version=getattr(self, "_plugin_version", None),
                 )
-                with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tmp:
-                    tmp.write(img_bytes)
-                    tmp_path = tmp.name
-                msg_parts.append(Image.fromFileSystem(tmp_path))
+                if img_bytes:
+                    msg_parts.append(Image.fromBytes(img_bytes))
             except Exception as e:
                 logger.error(f"成就图片渲染失败: {e}")
 
@@ -164,8 +174,10 @@ class AchievementTrackingMixin:
 
         async def send_one(session):
             try:
-                await self.context.send_message(session, MessageChain(msg_parts))
-                return True
+                result = await asyncio.wait_for(
+                    self.context.send_message(session, MessageChain(msg_parts)), timeout=20,
+                )
+                return result is not False
             except Exception as e:
                 logger.error("发送成就通知失败 (session=%s): %s", session, e)
                 return False

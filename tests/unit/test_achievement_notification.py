@@ -1,6 +1,7 @@
 import asyncio
+from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 from astrbot.api.message_components import Plain
 from src.application.services.achievement_tracking import AchievementTrackingMixin
@@ -13,13 +14,13 @@ class AchievementNotificationTest(unittest.TestCase):
                 self.config = {"notify_send_text": True, "notify_send_image": False}
                 self.group_achievement_enabled = {"1001": True}
                 self.max_achievement_notifications = 5
-                self.achievement_monitor = MagicMock()
-                self.achievement_monitor.details_cache = {}
+                self.achievement_monitor = SimpleNamespace(
+                    details_cache={}, get_achievement_details=AsyncMock(return_value={}),
+                )
                 self.API_KEY = "test_key"
                 self.notify_sessions = {"1001": "aiocqhttp:GroupMessage:0_1001"}
                 self.push_groups = {}
-                self.context = MagicMock()
-                self.context.send_message = AsyncMock()
+                self.context = SimpleNamespace(send_message=AsyncMock(return_value=True))
 
         plugin = DummyPlugin()
         achievements = {"FORGE20_SAW", "FORGE_FIRSTDEATH"}

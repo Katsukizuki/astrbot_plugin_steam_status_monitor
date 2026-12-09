@@ -1,5 +1,4 @@
 """owned 通知接入：去重键、文本行、图片渲染分支。"""
-import os
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -26,9 +25,7 @@ class _Stub(NotificationTrackingMixin):
         self.proxy = None
         self._plugin_version = "4.10.0"
         self.context = _FakeContext()
-
-    def _get_notify_sessions(self, group_id, sid):
-        return [f"session:{group_id}"]
+        self.notify_sessions = {"111": "test:GroupMessage:111"}
 
 
 def _chain_text(chain):
@@ -66,7 +63,7 @@ class OwnedNotificationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(failed, [])
         self.assertEqual(len(stub.context.messages), 1)
         session, chain = stub.context.messages[0]
-        self.assertEqual(session, "session:111")
+        self.assertEqual(session, "test:GroupMessage:111")
         text = _chain_text(chain)
         self.assertIn("新入库", text)
         self.assertIn("Dota 2", text)
@@ -83,19 +80,14 @@ class OwnedNotificationTests(unittest.IsolatedAsyncioTestCase):
             "src.application.services.notification_tracking.render_owned_game",
             new=AsyncMock(return_value=b"fake-png"),
         ) as mocked:
-            path = await stub._render_notification_image({
+            data = await stub._render_notification_image({
                 "type": "owned", "render": True, "sid": "s1", "name": "阿猫",
                 "avatar_url": None, "gameid": "570", "game": "Dota 2",
                 "owned_count": 3, "card_data": None, "added_at": 1,
             })
 
         self.assertEqual(mocked.await_count, 1)
-        self.assertIsNotNone(path)
-        try:
-            with open(path, "rb") as stream:
-                self.assertEqual(stream.read(), b"fake-png")
-        finally:
-            os.unlink(path)
+        self.assertEqual(data, b"fake-png")
 
 
 if __name__ == "__main__":
