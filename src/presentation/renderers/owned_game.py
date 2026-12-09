@@ -9,7 +9,7 @@ from datetime import datetime
 
 from PIL import Image, ImageDraw
 
-from ...shared.fonts import load_truetype
+from ...shared.fonts import font_px, load_truetype
 from ...shared.render_images import contain_size, decode_image, encode_png, require_target_size
 from ...shared.render_worker import RenderBusyError, run_render
 from .game_detail import (
@@ -222,7 +222,7 @@ def _render_owned_game_glass(
     divider_y = left_y
     left_y += 14 + 24
     title_top = left_y
-    line_h = getattr(title_font, "size", 20) + 7
+    line_h = font_px(title_font, 20) + 7
     left_y += len(title_lines) * line_h
     if english_name:
         left_y += 22
@@ -498,7 +498,7 @@ def render_owned_game_image(
     divider_y = left_y
     left_y += 12 + 24  # 「新入库」
     title_top = left_y
-    line_h = title_font.size + 8
+    line_h = font_px(title_font, 18) + 8
     left_y += len(title_lines) * line_h
     if english_name:
         left_y += 22

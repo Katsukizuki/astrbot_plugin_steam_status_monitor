@@ -4,6 +4,7 @@ import time
 from astrbot.api.event import MessageChain
 from astrbot.api.message_components import Image, Plain
 
+from ...shared.config_policy import config_bool
 from ...shared.fonts import resolve_font_path
 from ...shared.logging import logger
 from ...shared.utils.notify_session import (
@@ -145,10 +146,18 @@ class AchievementTrackingMixin:
             return False
 
         msg_parts = []
-        if self.config.get("notify_send_text", True):
-            msg_parts.append(Plain(f"🏆【{player_name}】在 {game_name} 解锁成就："))
+        send_image = config_bool(self.config, "notify_send_image")
+        if config_bool(self.config, "notify_send_text"):
+            text = f"🏆【{player_name}】在 {game_name} 解锁成就："
+            if not send_image and achievements_to_notify:
+                details_by_name = details or {}
+                text += "\n" + "\n".join(
+                    f"• {details_by_name.get(apiname, {}).get('name') or apiname}"
+                    for apiname in achievements_to_notify
+                )
+            msg_parts.append(Plain(text))
 
-        if self.config.get("notify_send_image", True) and details:
+        if send_image and details:
             unlocked_set = await self.achievement_monitor.get_player_achievements(
                 self.API_KEY, group_id, steamid, gameid, game_name=game_name
             )

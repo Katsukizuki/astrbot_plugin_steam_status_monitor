@@ -49,7 +49,7 @@ from .glass_theme import (
     truncate_line,
     wrap_lines,
 )
-from ...shared.fonts import load_truetype
+from ...shared.fonts import font_px, load_default_font, load_truetype
 from ...shared.paths import IMAGES_DIR
 from ...shared.render_images import encode_png
 from ...shared.render_worker import RenderBusyError, run_render
@@ -196,8 +196,8 @@ def draw_duration_bar(draw, x, y, width, height, duration_h):
         # 叠加MAX文字
         try:
             font = ImageFont.truetype("msyhbd.ttc", height+8)
-        except:
-            font = ImageFont.load_default()
+        except OSError:
+            font = load_default_font(height + 8)
         text = "MAX"
         text_bbox = draw.textbbox((0,0), text, font=font)
         text_w = text_bbox[2] - text_bbox[0]
@@ -218,8 +218,8 @@ def draw_duration_bar(draw, x, y, width, height, duration_h):
                 text = seg_texts[i]
                 try:
                     font = ImageFont.truetype("msyhbd.ttc", height+6)
-                except:
-                    font = ImageFont.load_default()
+                except OSError:
+                    font = load_default_font(height + 6)
                 text_bbox = draw.textbbox((0,0), text, font=font)
                 text_w = text_bbox[2] - text_bbox[0]
                 text_h = text_bbox[3] - text_bbox[1]
@@ -496,7 +496,7 @@ def _render_game_end_glass(
     # 右列均衡行距节奏（消除原 35px 空洞）
     cur_y = panel_top + 14
     draw.text((text_x, cur_y), fitted_name, font=font_name, fill=TEXT_PRIMARY)
-    cur_y += getattr(font_name, "size", 24) + 12
+    cur_y += font_px(font_name, 24) + 12
 
     draw_glowing_dot(
         canvas,
@@ -653,7 +653,7 @@ def render_game_end_image(player_name, avatar_path, game_name, cover_path, end_t
     # 4. 玩家名 + 「结束游戏」：与开始卡相同，按文字拉长画布，超宽换行。
     title_x = text_x
     title_y = 16
-    title_line_h = getattr(font_title, "size", 28) + 2
+    title_line_h = font_px(font_title, 28) + 2
     for idx, line in enumerate(player_lines):
         draw.text((title_x, title_y + idx * title_line_h), line, font=font_title, fill=(180,160,255,255), stroke_width=2, stroke_fill=(0,0,0,255))
 
@@ -661,15 +661,13 @@ def render_game_end_image(player_name, avatar_path, game_name, cover_path, end_t
     game_name_y = title_y + len(player_lines) * title_line_h + 6
     max_game_name_w = img_w - title_x - 24
     game_name_lines = text_wrap(game_name, font_game, max_game_name_w, max_lines=1 if len(player_lines) > 2 else 2)
+    game_line_h = font_px(font_game, 22) + 2
     for idx, line in enumerate(game_name_lines):
         draw_text_clipped(img, (title_x - 3, game_name_y, img_w - 8, IMG_H - 48),
-                          (title_x, game_name_y + idx * (font_game.size + 2)), line, font_game,
+                          (title_x, game_name_y + idx * game_line_h), line, font_game,
                           fill=(220,220,255,255), stroke_width=2, stroke_fill=(0,0,0,255))
 
-    # 6. 空几行（间隔）
-    tip_y = game_name_y + font_game.size + 28
-
-    # 7. 进度条和时长文本，放在头像列的底部，与今日人品同列
+    # 6. 进度条和时长文本，放在头像列的底部，与今日人品同列
     bar_x = avatar_x
     bar_y = IMG_H - 24
     min_text = _duration_label(duration_h, classic=True)
@@ -684,8 +682,8 @@ def render_game_end_image(player_name, avatar_path, game_name, cover_path, end_t
     else:
         print(f"[game_end_render] 跳过进度条渲染，bar_w={bar_w}")
 
-    # 8. 友好提示词，玩家名列底部，且与进度条有间隔
-    tip_y = bar_y - font_tip.size - 8
+    # 7. 友好提示词，玩家名列底部，且与进度条有间隔
+    tip_y = bar_y - font_px(font_tip, 16) - 8
     draw.text((bar_x, tip_y), truncate_line(draw, tip_text, font_tip, img_w - bar_x - 18), font=font_tip, fill=(200,180,255,200), stroke_width=1, stroke_fill=(0,0,0,255))
     return img.convert("RGB")
 
