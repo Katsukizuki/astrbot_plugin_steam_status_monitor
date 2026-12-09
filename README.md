@@ -266,7 +266,6 @@ python -B scripts/build_candidate.py verify --tested-manifest "<验收目录>/te
   - **配置保密**：`/steam config` 只显示公开摘要；WebUI 的密钥与一般设置分开处理，保存失败不会报告成功。
   - **主题与上下线**：旧配置缺少主题字段时默认 `glass`。用 `/steam style classic` 恢复经典卡片；经典 Steam 好友列表和 V3 卡片由 `enable_steam_style` 选择，切回 `glass` 后恢复保存的上下线图片偏好。`classic` 不是配置保密或推送故障的回退方案。
   - **兼容边界**：AstrBot 4.29.4／4.30.3 的 QQ 官方适配器（WebSocket 和 Webhook）在主动发送时会截断含下划线的群 OpenID。为避免误投，插件不向这类目标主动推送，包括成就和日榜。普通通知重试不跨重启，平台超时也不承诺恰好一次送达。
-  - **候选清单**：不随包再分发授权未核验的 HarmonyOS Sans SC 字体；只从当前源码快照按白名单构建，与旧 ZIP 分开核验，不混用。
 
 - V4.13.1（2026/10/29）
   - **修复 AI 游戏库工具报错**：`steam_owned_games` 在 QQ 官方机器人会话中把事件对象当成插件实例，触发 `AttributeError: 'QQOfficialMessageEvent' object has no attribute 'owned_games'`。LLM 工具注册桩已移到入口 `main.py`，确保 AstrBot 按入口模块路径把处理器绑定到插件实例；同时兼容官方机器人链路额外传入的 `event` 关键字参数，不影响自定义协议。
